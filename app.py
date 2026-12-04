@@ -4,8 +4,6 @@ import json
 import os
 import subprocess
 import sys
-import threading
-import time
 from pathlib import Path
 
 import customtkinter as ctk
@@ -13,17 +11,17 @@ from PIL import Image, ImageDraw
 
 
 APP = "炮王电商设计工具箱"
-APP_VERSION = "1.1.0"
-ROOT = Path(__file__).resolve().parent
-CUTOUT_ROOT = ROOT.parent / "professional-cutout"
+APP_VERSION = "1.2.0"
+ROOT = (Path(sys.executable).resolve().parent
+        if getattr(sys, "frozen", False) else Path(__file__).resolve().parent)
 SETTINGS = ROOT / "toolbox-settings.json"
 FONT = "Microsoft YaHei UI"
 
 # Fixed paths on this machine, used as a fallback after relative paths.
 FIXED = {
-    "cutout_py": Path(r"C:\Users\Administrator\Documents\Codex\2026-11-18\c-users-administrator-workbuddy-ai-2026\professional-cutout\.venv\Scripts\pythonw.exe"),
-    "cutout_app": Path(r"C:\Users\Administrator\Documents\Codex\2026-11-18\c-users-administrator-workbuddy-ai-2026\professional-cutout\app.py"),
-    "psd": Path(r"C:\Users\Administrator\Desktop\PSD一键转PNG工具\PSDTool.exe"),
+    "cutout_py": Path(r"D:\炮王电商设计工具\程序\炮王专业抠图\runtime\pythonw.exe"),
+    "cutout_app": Path(r"D:\炮王电商设计工具\程序\炮王专业抠图\app.py"),
+    "psd": Path(r"D:\炮王电商设计工具\程序\PSD一键转PNG工具\PSDTool.exe"),
     "upscale": Path(r"C:\Program Files\Upscayl\Upscayl.exe"),
 }
 
@@ -35,13 +33,81 @@ PROC_HINTS = {
 }
 
 
-def relative_candidates():
-    """Paths relative to the toolbox; portable when folders move together."""
+def configure_windows_identity():
+    """Give the toolbox its own stable taskbar identity and icon grouping."""
+    if not sys.platform.startswith("win"):
+        return
+    try:
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+            "Paowang.EcommerceDesign.Toolbox")
+    except Exception:
+        pass
+
+
+def ensure_single_instance():
+    """Keep one toolbox window; a repeated taskbar click restores it."""
+    if not sys.platform.startswith("win"):
+        return True
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        mutex = kernel32.CreateMutexW(None, False, "Local\\PaowangEcommerceToolbox")
+        if not mutex:
+            return True
+        # Keep the handle alive for the lifetime of this process.
+        global _INSTANCE_MUTEX
+        _INSTANCE_MUTEX = mutex
+        if ctypes.get_last_error() != 183:  # ERROR_ALREADY_EXISTS
+            return True
+
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        hwnd = user32.FindWindowW(None, APP)
+        if hwnd:
+            user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+            user32.SetForegroundWindow(hwnd)
+        return False
+    except Exception:
+        return True
+
+
+def relative_candidates(root=ROOT):
+    """Return portable candidates for source, frozen and integrated layouts.
+
+    The official package uses Chinese folder names, while early development
+    packages used ``professional-cutout``.  Search both without depending on
+    this computer's drive letter.
+    """
+    root = Path(root)
+    bases = []
+    for base in (root, *list(root.parents)[:4]):
+        for candidate in (base, base / "程序"):
+            if candidate not in bases:
+                bases.append(candidate)
+
+    cutout_dirs = []
+    for base in bases:
+        for name in ("炮王专业抠图", "professional-cutout"):
+            folder = base / name
+            if folder not in cutout_dirs:
+                cutout_dirs.append(folder)
+
+    def unique(items):
+        return tuple(dict.fromkeys(Path(item) for item in items))
+
     return {
-        "cutout_py": CUTOUT_ROOT / ".venv" / "Scripts" / "pythonw.exe",
-        "cutout_app": CUTOUT_ROOT / "app.py",
-        "psd": ROOT.parent / "PSD一键转PNG工具" / "PSDTool.exe",
-        "upscale": ROOT.parent / "Upscayl" / "Upscayl.exe",
+        "cutout_py": unique(
+            [folder / "runtime" / "pythonw.exe" for folder in cutout_dirs] +
+            [folder / ".venv" / "Scripts" / "pythonw.exe"
+             for folder in cutout_dirs]),
+        "cutout_app": unique(folder / "app.py" for folder in cutout_dirs),
+        "psd": unique(base / "PSD一键转PNG工具" / "PSDTool.exe"
+                      for base in bases),
+        "upscale": unique(
+            [base / "Upscayl" / "Upscayl.exe" for base in bases] +
+            [Path(r"C:\Program Files\Upscayl\Upscayl.exe")]),
     }
 
 
@@ -109,8 +175,8 @@ class Toolbox:
         ctk.set_default_color_theme("blue")
         self.root = ctk.CTk()
         self.root.title(APP)
-        self.root.geometry("1080x690")
-        self.root.minsize(920, 620)
+        self.root.geometry("1080x680")
+        self.root.minsize(900, 600)
         self.root.configure(fg_color="#F1F5F9")
         self.images = {}
         self.settings = self._load_settings()
@@ -143,14 +209,15 @@ class Toolbox:
         custom = self.settings.get(key)
         if custom and Path(custom).exists():
             return Path(custom)
-        rel = relative_candidates().get(key)
-        if rel and rel.exists():
-            return rel
+        relatives = relative_candidates().get(key, ())
+        for rel in relatives:
+            if rel.exists():
+                return rel
         fixed = FIXED.get(key)
         if fixed and fixed.exists():
             return fixed
         # Return the most meaningful path to show in the UI (relative first).
-        return rel or fixed or Path(custom or "")
+        return (relatives[0] if relatives else None) or fixed or Path(custom or "")
 
     # ------------------------------------------------------------------- icon
     def _set_icon(self):
@@ -177,14 +244,9 @@ class Toolbox:
                              font=(FONT, 10, "bold"))
         badge.place(relx=1, rely=.5, anchor="e")
 
-        body = ctk.CTkFrame(self.root, fg_color="transparent")
-        body.pack(fill="both", expand=True, padx=32, pady=(24, 10))
-        for index, (key, config) in enumerate(TOOLS.items()):
-            card = self._tool_card(body, key, config)
-            card.grid(row=0, column=index, sticky="nsew", padx=10)
-            body.grid_columnconfigure(index, weight=1)
-        body.grid_rowconfigure(0, weight=1)
-
+        # Reserve the footer before the expanding card area.  Packing the
+        # expanding body first can push the footer and the card buttons below
+        # the visible client area on 768p screens or at 125% Windows scaling.
         footer = ctk.CTkFrame(self.root, height=64, corner_radius=0, fg_color="#E2E8F0")
         footer.pack(fill="x", side="bottom")
         footer.pack_propagate(False)
@@ -196,12 +258,32 @@ class Toolbox:
         ctk.CTkLabel(footer, text=f"v{APP_VERSION}  ·  Windows 本地版", text_color="#94A3B8",
                      font=(FONT, 9)).pack(side="right")
 
+        body = ctk.CTkFrame(self.root, fg_color="transparent")
+        body.pack(fill="both", expand=True, padx=32, pady=(18, 10))
+        for index, (key, config) in enumerate(TOOLS.items()):
+            card = self._tool_card(body, key, config)
+            card.grid(row=0, column=index, sticky="nsew", padx=10)
+            body.grid_columnconfigure(index, weight=1)
+        body.grid_rowconfigure(0, weight=1)
+
     def _tool_card(self, parent, key, config):
         card = ctk.CTkFrame(parent, fg_color="white", corner_radius=18,
                             border_width=1, border_color="#E2E8F0")
+        # Pack the primary action first and pin it to the bottom.  Tk's packer
+        # allocates space in packing order; if the descriptive content is
+        # packed first on a short screen, it can consume the card and clip the
+        # button entirely.
+        ready, state_text, detail = self._availability(key)
+        button = ctk.CTkButton(card, text="打开工具", height=44, corner_radius=12,
+                               fg_color=config["color"], hover_color=config["color"],
+                               state="normal" if ready else "disabled",
+                               font=(FONT, 13, "bold"),
+                               command=lambda name=key: self.launch(name))
+        button.pack(side="bottom", fill="x", padx=24, pady=(8, 18))
+
         icon_bg = ctk.CTkFrame(card, width=82, height=82, corner_radius=22,
                                fg_color=config["color"])
-        icon_bg.pack(anchor="w", padx=24, pady=(28, 20))
+        icon_bg.pack(anchor="w", padx=24, pady=(20, 14))
         icon_bg.pack_propagate(False)
         image = ctk.CTkImage(vector_icon(config["kind"], "white"), size=(48, 48))
         self.images[key] = image
@@ -210,22 +292,15 @@ class Toolbox:
                      font=(FONT, 19, "bold")).pack(anchor="w", padx=24)
         ctk.CTkLabel(card, text=config["description"], text_color="#64748B",
                      justify="left", wraplength=260,
-                     font=(FONT, 10)).pack(anchor="w", padx=24, pady=(9, 18))
-        ready, state_text, detail = self._availability(key)
+                     font=(FONT, 10)).pack(anchor="w", padx=24, pady=(7, 12))
         state_lbl = ctk.CTkLabel(card, text=state_text,
                                  text_color=("#16A34A" if ready else "#DC2626"),
                                  font=(FONT, 10, "bold"))
         state_lbl.pack(anchor="w", padx=24)
         detail_lbl = ctk.CTkLabel(card, text=detail, text_color="#94A3B8", wraplength=260,
                                   justify="left", font=(FONT, 8))
-        detail_lbl.pack(anchor="w", padx=24, pady=(3, 14))
+        detail_lbl.pack(anchor="w", padx=24, pady=(3, 8))
         ctk.CTkFrame(card, fg_color="transparent").pack(fill="both", expand=True)
-        button = ctk.CTkButton(card, text="打开工具", height=44, corner_radius=12,
-                               fg_color=config["color"], hover_color=config["color"],
-                               state="normal" if ready else "disabled",
-                               font=(FONT, 13, "bold"),
-                               command=lambda name=key: self.launch(name))
-        button.pack(fill="x", padx=24, pady=(0, 24))
         self.card_states[key] = {"state": state_lbl, "detail": detail_lbl, "button": button}
         return card
 
@@ -287,7 +362,30 @@ class Toolbox:
             if key == "cutout":
                 py = self.resolve("cutout_py")
                 app = self.resolve("cutout_app")
-                subprocess.Popen([str(py), str(app)], cwd=str(app.parent))
+                env = os.environ.copy()
+                # Portable full package keeps both the model cache and Python
+                # runtime next to app.py. Point rembg at that local package so
+                # moving the toolbox to another drive never downloads to C:.
+                if (app.parent / "models").exists():
+                    env["U2NET_HOME"] = str(app.parent)
+                runtime = app.parent / "runtime"
+                # py 是 <runtime>\pythonw.exe，因此 py.parent 才是 runtime。
+                # 用 py.parent.parent 会恒为 False，导致 PYTHONHOME / PATH
+                # 永远不设置，抠图只能跑 CPU。这里按 py.parent 判定。
+                if runtime.exists() and py.parent == runtime:
+                    env["PYTHONHOME"] = str(runtime)
+                    site = runtime / "Lib" / "site-packages"
+                    # onnxruntime 的 CUDA provider 及其 cublas/cudnn 依赖
+                    # 分散在多个目录，必须全部加入 PATH，否则会静默回退 CPU。
+                    dll_dirs = [
+                        runtime,
+                        site / "onnxruntime" / "capi",
+                        site / "nvidia" / "cu13" / "bin" / "x86_64",
+                        site / "nvidia" / "cudnn" / "bin",
+                    ]
+                    extra = os.pathsep.join(str(d) for d in dll_dirs if d.exists())
+                    env["PATH"] = extra + os.pathsep + env.get("PATH", "")
+                subprocess.Popen([str(py), str(app)], cwd=str(app.parent), env=env)
             else:
                 exe = self.resolve(key)
                 subprocess.Popen([str(exe)], cwd=str(exe.parent))
@@ -532,8 +630,9 @@ class Toolbox:
 
     def restore_defaults(self):
         for key, _label, _filt in PATH_FIELDS:
-            rel = relative_candidates().get(key)
-            fallback = rel if rel and rel.exists() else FIXED.get(key)
+            relatives = relative_candidates().get(key, ())
+            fallback = next((path for path in relatives if path.exists()), None)
+            fallback = fallback or FIXED.get(key)
             self.path_vars[key].set(str(fallback or ""))
         self.status.set("已恢复默认路径，点击「保存并关闭」生效")
         self.check_paths()
@@ -561,5 +660,65 @@ class Toolbox:
         self.root.mainloop()
 
 
+def selftest():
+    """Headless checks for portable path discovery and bundled resources."""
+    import tempfile
+
+    checks = []
+
+    def check(name, ok, detail=""):
+        checks.append({"name": name, "ok": bool(ok), "detail": str(detail)})
+
+    with tempfile.TemporaryDirectory(prefix="paowang_toolbox_") as td:
+        package = Path(td) / "炮王电商设计工具" / "程序"
+        toolbox = package / "炮王电商设计工具箱"
+        cutout = package / "炮王专业抠图"
+        psd = package / "PSD一键转PNG工具"
+        runtime = cutout / "runtime"
+        runtime.mkdir(parents=True)
+        psd.mkdir(parents=True)
+        toolbox.mkdir(parents=True)
+        for path in (runtime / "pythonw.exe", cutout / "app.py",
+                     psd / "PSDTool.exe"):
+            path.write_bytes(b"test")
+        candidates = relative_candidates(toolbox)
+        check("移动盘符后自动识别中文抠图目录",
+              runtime / "pythonw.exe" in candidates["cutout_py"]
+              and cutout / "app.py" in candidates["cutout_app"])
+        check("移动盘符后自动识别 PSD 导图目录",
+              psd / "PSDTool.exe" in candidates["psd"])
+        frozen_root = toolbox / "发行版" / "炮王电商设计工具箱"
+        frozen_candidates = relative_candidates(frozen_root)
+        check("冻结版嵌套目录仍能回溯程序根目录",
+              runtime / "pythonw.exe" in frozen_candidates["cutout_py"]
+              and psd / "PSDTool.exe" in frozen_candidates["psd"])
+
+    for kind in ("cutout", "layers", "sparkles"):
+        image = vector_icon(kind, "white")
+        check(f"{kind} 矢量图标可生成", image.size == (160, 160), image.size)
+
+    current = relative_candidates()
+    check("当前电脑能定位抠图运行环境",
+          any(path.exists() for path in current["cutout_py"]))
+    check("当前电脑能定位抠图主程序",
+          any(path.exists() for path in current["cutout_app"]))
+    check("当前电脑能定位 PSD 导图程序",
+          any(path.exists() for path in current["psd"]))
+    check("当前电脑能定位高清放大程序",
+          any(path.exists() for path in current["upscale"]))
+
+    result = {
+        "selftest": "PASS" if all(item["ok"] for item in checks) else "FAIL",
+        "version": APP_VERSION,
+        "checks": checks,
+    }
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0 if result["selftest"] == "PASS" else 1
+
+
 if __name__ == "__main__":
-    Toolbox().run()
+    if "--selftest" in sys.argv:
+        raise SystemExit(selftest())
+    configure_windows_identity()
+    if ensure_single_instance():
+        Toolbox().run()

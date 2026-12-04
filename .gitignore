@@ -9,6 +9,11 @@ toolbox-settings.json
 # Logs / temp
 *.log
 error.log
+*.bak_before_*
+build-dist/
+build-spec/
+build-work/
+发行版/
 
 # Virtual environments (never ship the multi-GB cutout env here)
 .venv/
