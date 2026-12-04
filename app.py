@@ -10,8 +10,8 @@ import customtkinter as ctk
 from PIL import Image, ImageDraw
 
 
-APP = "炮王电商设计工具箱"
-APP_VERSION = "1.2.0"
+APP = "Paowang Design Studio"
+APP_VERSION = "1.3.0"
 ROOT = (Path(sys.executable).resolve().parent
         if getattr(sys, "frozen", False) else Path(__file__).resolve().parent)
 SETTINGS = ROOT / "toolbox-settings.json"
@@ -40,7 +40,7 @@ def configure_windows_identity():
     try:
         import ctypes
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
-            "Paowang.EcommerceDesign.Toolbox")
+            "Paowang.DesignStudio.Toolbox")
     except Exception:
         pass
 
@@ -54,7 +54,7 @@ def ensure_single_instance():
         from ctypes import wintypes
 
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-        mutex = kernel32.CreateMutexW(None, False, "Local\\PaowangEcommerceToolbox")
+        mutex = kernel32.CreateMutexW(None, False, "Local\\PaowangDesignStudio")
         if not mutex:
             return True
         # Keep the handle alive for the lifetime of this process.
@@ -235,7 +235,7 @@ class Toolbox:
         header.pack_propagate(False)
         title = ctk.CTkFrame(header, fg_color="transparent")
         title.pack(fill="both", expand=True, padx=42, pady=24)
-        ctk.CTkLabel(title, text="炮王电商设计工具箱", text_color="white",
+        ctk.CTkLabel(title, text=APP, text_color="white",
                      font=(FONT, 28, "bold")).pack(anchor="w")
         ctk.CTkLabel(title, text="抠图 · PSD 导图 · 高清放大，一站式完成电商图片处理",
                      text_color="#94A3B8", font=(FONT, 12)).pack(anchor="w", pady=(5, 0))
@@ -668,6 +668,8 @@ def selftest():
 
     def check(name, ok, detail=""):
         checks.append({"name": name, "ok": bool(ok), "detail": str(detail)})
+
+    check("英文品牌名称已生效", APP == "Paowang Design Studio", APP)
 
     with tempfile.TemporaryDirectory(prefix="paowang_toolbox_") as td:
         package = Path(td) / "炮王电商设计工具" / "程序"
