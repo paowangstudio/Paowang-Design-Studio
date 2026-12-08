@@ -8,10 +8,6 @@
 
 Paowang Design Studio 把三款常用图片工具放在一个清晰的启动界面中。启动器会自动寻找软件位置、显示安装状态，并避免重复打开同一个程序。所有图片均在本机处理，不会上传服务器。
 
-[![Paowang Design Studio 三合一主界面](assets/paowang-design-studio.png)](https://github.com/paowangstudio/Paowang-Design-Studio/releases/latest)
-
-> 上图是**三款工具拼在一起的统一启动界面**。点击相应卡片即可打开独立工具，三个工具仍分别运行，互不影响。
-
 ## 直接下载
 
 [![下载 Windows 便携版](https://img.shields.io/badge/下载-Windows_便携版-2563EB?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/paowangstudio/Paowang-Design-Studio/releases/download/v1.3.0/Paowang-Design-Studio-v1.3-20261204.zip)
@@ -23,6 +19,42 @@ Paowang Design Studio 把三款常用图片工具放在一个清晰的启动界�
 | 历史版本与更新说明 | GitHub Releases | [打开下载页面](https://github.com/paowangstudio/Paowang-Design-Studio/releases) |
 
 下载后请**完整解压**，不要直接在 ZIP 压缩包里运行。
+
+## 图解使用说明
+
+```mermaid
+flowchart LR
+    A[1. 下载 ZIP] --> B[2. 完整解压]
+    B --> C[3. 打开 Paowang Design Studio.exe]
+    C --> D{工具显示已安装？}
+    D -- 是 --> E[4. 点击打开工具]
+    D -- 否 --> F[点击右下角设置]
+    F --> G[选择对应程序路径]
+    G --> E
+```
+
+### 第 1 步：下载并完整解压
+
+点击上方蓝色 **“下载 Windows 便携版”**，下载完成后先解压整个 ZIP。不要在压缩包预览窗口里直接双击 EXE。
+
+### 第 2 步：打开三合一工作台
+
+![三合一工具主界面](assets/paowang-design-studio.png)
+
+三款工具拼在同一个启动界面中；点击相应卡片会打开独立工具，三个工具仍分别运行，互不影响。
+
+- 左侧蓝色卡片：**专业 AI 抠图**，处理产品、毛发、透明材质与硬边。
+- 中间紫色卡片：**PSD / PSB 导图**，处理主副图、画板、图层组和高级 A+。
+- 右侧青色卡片：**AI 高清放大**，使用 Upscayl 修复并放大图片。
+- 卡片显示绿色 **“已安装”** 后，直接点击 **“打开工具”**。
+
+### 第 3 步：首次使用时检查路径
+
+如果卡片显示“未找到”，点击主界面右下角 **“设置”**。每一项右侧显示绿色“可用”后，点击 **“保存并关闭”**。
+
+![工具路径设置界面](assets/settings-guide.png)
+
+一般只需设置一次。以后即使从桌面或任务栏启动，工作台也会读取已经保存的路径。
 
 ## 三款工具
 
