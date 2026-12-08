@@ -8,21 +8,29 @@
 
 Paowang Design Studio 把三款常用图片工具放在一个清晰的启动界面中。启动器会自动寻找软件位置、显示安装状态，并避免重复打开同一个程序。所有图片均在本机处理，不会上传服务器。
 
-## 三款工具
+[![Paowang Design Studio 三合一主界面](assets/paowang-design-studio.png)](https://github.com/paowangstudio/Paowang-Design-Studio/releases/latest)
 
-| 工具 | 主要用途 | 特点 | 运行要求 |
-| --- | --- | --- | --- |
-| **专业 AI 抠图** | 产品、毛发、透明材质和硬边抠图 | 透明 PNG、批量处理、边缘优化、CUDA 加速 | 完整抠图程序与模型；推荐 NVIDIA 显卡 |
-| **PSD / PSB 导图** | 电商主副图、画板、图层组和高级 A+ 批量导出 | 支持超大 PSB、自动保存到项目 `01- 图片`、完成效果图 | Adobe Photoshop |
-| **AI 高清放大** | 模糊图修复、细节增强、2× / 4× 放大 | 调用 Upscayl，适合产品图与设计素材 | 本机安装 Upscayl |
+> 上图是**三款工具拼在一起的统一启动界面**。点击相应卡片即可打开独立工具，三个工具仍分别运行，互不影响。
 
-## 下载
+## 直接下载
 
-在 [Releases](https://github.com/paowangstudio/Paowang-Design-Studio/releases/latest) 下载最新版：
+[![下载 Windows 便携版](https://img.shields.io/badge/下载-Windows_便携版-2563EB?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/paowangstudio/Paowang-Design-Studio/releases/download/v1.3.0/Paowang-Design-Studio-v1.3-20261204.zip)
+[![查看全部版本](https://img.shields.io/badge/查看-全部版本-6B7280?style=for-the-badge&logo=github&logoColor=white)](https://github.com/paowangstudio/Paowang-Design-Studio/releases)
 
-**[Paowang Design Studio v1.3.0 Windows 便携版](https://github.com/paowangstudio/Paowang-Design-Studio/releases/download/v1.3.0/Paowang-Design-Studio-v1.3-20261204.zip)**
+| 下载内容 | 版本 / 大小 | 下载地址 |
+| --- | --- | --- |
+| **Paowang Design Studio Windows 便携版** | v1.3.0，约 21 MB | **[直接下载 ZIP](https://github.com/paowangstudio/Paowang-Design-Studio/releases/download/v1.3.0/Paowang-Design-Studio-v1.3-20261204.zip)** |
+| 历史版本与更新说明 | GitHub Releases | [打开下载页面](https://github.com/paowangstudio/Paowang-Design-Studio/releases) |
 
 下载后请**完整解压**，不要直接在 ZIP 压缩包里运行。
+
+## 三款工具
+
+| 工具入口 | 主要用途 | 特点 | 运行要求 |
+| --- | --- | --- | --- |
+| **[专业 AI 抠图](https://github.com/paowangstudio/Professional-AI-Background-Remover)** | 产品、毛发、透明材质和硬边抠图 | 透明 PNG、批量处理、边缘优化、CUDA 加速 | 完整抠图程序与模型；推荐 NVIDIA 显卡 |
+| **[PSD / PSB 导图](https://github.com/paowangstudio/KeyShot-PSD-to-PNG)** | 电商主副图、画板、图层组和高级 A+ 批量导出 | 支持超大 PSB、自动保存到项目 `01- 图片`、完成效果图 | Adobe Photoshop |
+| **[AI 高清放大（Upscayl）](https://github.com/upscayl/upscayl)** | 模糊图修复、细节增强、2× / 4× 放大 | 适合产品图与设计素材 | 本机安装 Upscayl |
 
 ### 关于抠图模型
 
